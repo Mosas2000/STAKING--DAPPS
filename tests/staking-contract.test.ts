@@ -7,7 +7,7 @@ import {
   afterAll
 } from "matchstick-as/assembly/index"
 import { Address, BigInt } from "@graphprotocol/graph-ts"
-import { EmergencyWithdrawn } from "../generated/schema"
+import { EmergencyWithdrawn, User, ProtocolStats } from "../generated/schema"
 import { EmergencyWithdrawn as EmergencyWithdrawnEvent } from "../generated/StakingContract/StakingContract"
 import { handleEmergencyWithdrawn } from "../src/staking-contract"
 import { createEmergencyWithdrawnEvent } from "./staking-contract-utils"
@@ -76,5 +76,31 @@ describe("Describe entity assertions", () => {
 
     // More assert options:
     // https://thegraph.com/docs/en/subgraphs/developing/creating/unit-testing-framework/#asserts
+  })
+
+  test("User entity updated", () => {
+    assert.entityCount("User", 1)
+    assert.fieldEquals(
+      "User",
+      "0x0000000000000000000000000000000000000001",
+      "currentStake",
+      "0"
+    )
+  })
+
+  test("ProtocolStats entity updated", () => {
+    assert.entityCount("ProtocolStats", 1)
+    assert.fieldEquals(
+      "ProtocolStats",
+      "0x31",
+      "totalStaked",
+      "234"
+    )
+    assert.fieldEquals(
+      "ProtocolStats",
+      "0x31",
+      "lastUpdated",
+      "234"
+    )
   })
 })

@@ -1,3 +1,4 @@
+import { BigInt, Bytes } from "@graphprotocol/graph-ts"
 import {
   EmergencyWithdrawn as EmergencyWithdrawnEvent,
   OwnershipTransferred as OwnershipTransferredEvent,
@@ -16,6 +17,7 @@ import {
   EmergencyWithdrawn,
   OwnershipTransferred,
   Paused,
+  ProtocolStats,
   RewardRateUpdated,
   RewardsClaimed,
   Staked,
@@ -24,8 +26,11 @@ import {
   StakingUnpaused,
   TokenRecovered,
   Unpaused,
+  User,
   Withdrawn
 } from "../generated/schema"
+import { getOrCreateProtocolStats, getOrCreateUser } from "./utils"
+
 
 export function handleEmergencyWithdrawn(event: EmergencyWithdrawnEvent): void {
   let entity = new EmergencyWithdrawn(
@@ -42,6 +47,18 @@ export function handleEmergencyWithdrawn(event: EmergencyWithdrawnEvent): void {
   entity.transactionHash = event.transaction.hash
 
   entity.save()
+
+  // Update User entity
+  let user = getOrCreateUser(event.params.user)
+  user.currentStake = user.currentStake.minus(event.params.amount)
+  user.pendingRewards = BigInt.fromI32(0)
+  user.save()
+
+  // Update ProtocolStats
+  let stats = getOrCreateProtocolStats()
+  stats.totalStaked = event.params.newTotalStaked
+  stats.lastUpdated = event.params.timestamp
+  stats.save()
 }
 
 export function handleOwnershipTransferred(
@@ -87,6 +104,13 @@ export function handleRewardRateUpdated(event: RewardRateUpdatedEvent): void {
   entity.transactionHash = event.transaction.hash
 
   entity.save()
+
+  // Update ProtocolStats
+  let stats = getOrCreateProtocolStats()
+  stats.currentRewardRate = event.params.newRate
+  stats.totalStaked = event.params.totalStaked
+  stats.lastUpdated = event.params.timestamp
+  stats.save()
 }
 
 export function handleRewardsClaimed(event: RewardsClaimedEvent): void {
@@ -104,6 +128,20 @@ export function handleRewardsClaimed(event: RewardsClaimedEvent): void {
   entity.transactionHash = event.transaction.hash
 
   entity.save()
+
+  // Update User entity
+  let user = getOrCreateUser(event.params.user)
+  user.totalRewardsClaimed = user.totalRewardsClaimed.plus(event.params.amount)
+  user.pendingRewards = event.params.newPendingRewards
+  user.lastClaimedTimestamp = event.params.timestamp
+  user.save()
+
+  // Update ProtocolStats
+  let stats = getOrCreateProtocolStats()
+  stats.totalStaked = event.params.totalStaked
+  stats.totalRewardsClaimed = stats.totalRewardsClaimed.plus(event.params.amount)
+  stats.lastUpdated = event.params.timestamp
+  stats.save()
 }
 
 export function handleStaked(event: StakedEvent): void {
@@ -121,6 +159,24 @@ export function handleStaked(event: StakedEvent): void {
   entity.transactionHash = event.transaction.hash
 
   entity.save()
+
+  // Update User entity
+  let user = getOrCreateUser(event.params.user)
+  let isNewUser = user.totalStaked.equals(BigInt.fromI32(0))
+  user.currentStake = user.currentStake.plus(event.params.amount)
+  user.totalStaked = user.totalStaked.plus(event.params.amount)
+  user.lastStakeTimestamp = event.params.timestamp
+  user.save()
+
+  // Update ProtocolStats
+  let stats = getOrCreateProtocolStats()
+  stats.totalStaked = event.params.newTotalStaked
+  stats.currentRewardRate = event.params.currentRewardRate
+  stats.lastUpdated = event.params.timestamp
+  if (isNewUser) {
+    stats.totalUsers = stats.totalUsers.plus(BigInt.fromI32(1))
+  }
+  stats.save()
 }
 
 export function handleStakingInitialized(event: StakingInitializedEvent): void {
@@ -136,6 +192,12 @@ export function handleStakingInitialized(event: StakingInitializedEvent): void {
   entity.transactionHash = event.transaction.hash
 
   entity.save()
+
+  // Update ProtocolStats
+  let stats = getOrCreateProtocolStats()
+  stats.currentRewardRate = event.params.initialRewardRate
+  stats.lastUpdated = event.params.timestamp
+  stats.save()
 }
 
 export function handleStakingPaused(event: StakingPausedEvent): void {
@@ -208,4 +270,16 @@ export function handleWithdrawn(event: WithdrawnEvent): void {
   entity.transactionHash = event.transaction.hash
 
   entity.save()
+
+  // Update User entity
+  let user = getOrCreateUser(event.params.user)
+  user.currentStake = user.currentStake.minus(event.params.amount)
+  user.save()
+
+  // Update ProtocolStats
+  let stats = getOrCreateProtocolStats()
+  stats.totalStaked = event.params.newTotalStaked
+  stats.currentRewardRate = event.params.currentRewardRate
+  stats.lastUpdated = event.params.timestamp
+  stats.save()
 }

@@ -118,3 +118,22 @@ type Withdrawn @entity(immutable: true) {
   blockTimestamp: BigInt!
   transactionHash: Bytes!
 }
+
+type ProtocolStats @entity(immutable: false) {
+  id: Bytes! # singleton: "1"
+  totalStaked: BigInt!
+  currentRewardRate: BigInt!
+  totalUsers: BigInt!
+  totalRewardsClaimed: BigInt!
+  lastUpdated: BigInt!
+}
+
+type User @entity(immutable: false) {
+  id: Bytes! # address
+  totalStaked: BigInt!
+  totalRewardsClaimed: BigInt!
+  currentStake: BigInt!
+  lastStakeTimestamp: BigInt!
+  pendingRewards: BigInt!
+  lastClaimedTimestamp: BigInt!
+}
